@@ -53,6 +53,9 @@ func TestExpressionsDesignedToBeSlow(t *testing.T) {
 		{"nested square roots of a large value", strings.Repeat("sqrt(", 30) + "3^10000" + strings.Repeat(")", 30), 0},
 		{"square root of a large fraction", "sqrt((3^10000+1)/(7^5000+1))", 0},
 		{"chained fractional powers", fillTo("2", "^0.5", "", 200), 0},
+		{"sum of large powers of square roots", fillTo("sqrt(2)^98", "-sqrt(3)^98", "", max), 0},
+		{"nested square roots of an imprecise power", strings.Repeat("sqrt(", 30) + "sqrt(3)^95" + strings.Repeat(")", 30), 0},
+		{"imprecise base to the largest exponent", fillTo("(1+sqrt(2)-sqrt(2))^10000", "*(1+sqrt(3)-sqrt(3))^10000", "", max), 0},
 		{"maximum depth of parentheses", strings.Repeat("(", 64) + "1" + strings.Repeat(")", 64), 0},
 		{"too deep parentheses", strings.Repeat("(", 65) + "1" + strings.Repeat(")", 65), KindLimit},
 		{"thousand unary minus", strings.Repeat("-", max-1) + "1", KindLimit},
@@ -95,6 +98,7 @@ func BenchmarkWorstCases(b *testing.B) {
 		"growing denominators":   harmonicFractions(max),
 		"large coprime quotient": "(3^10000+1)/(7^5000+1)*(5^7000+1)/(11^4700+1)",
 		"nested square roots":    strings.Repeat("sqrt(", 30) + "3^10000" + strings.Repeat(")", 30),
+		"imprecise powers":       fillTo("sqrt(2)^98", "-sqrt(3)^98", "", max),
 	}
 	c := New(DefaultLimits)
 	for name, expr := range cases {

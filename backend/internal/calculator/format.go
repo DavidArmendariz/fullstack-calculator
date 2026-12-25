@@ -17,11 +17,21 @@ func formatValue(v value, opts Options) string {
 	if v.inexact {
 		digits = inexactSignificantDigits
 	}
+	limited := v.inexact
+	if v.err != nil {
+		bound, _ := v.err.Rat(nil)
+		if !exceeds(v.rat, v.err) {
+			v.rat = new(big.Rat)
+		} else {
+			digits = min(digits, max(1, floorLog10(v.rat)-floorLog10(bound)))
+			limited = true
+		}
+	}
 	if opts.DecimalPlaces == nil {
 		return roundSignificant(v.rat, digits, opts.Rounding).trimmed().auto(digits)
 	}
 	places := *opts.DecimalPlaces
-	if v.inexact && v.rat.Sign() != 0 && digits-1-floorLog10(v.rat) < places {
+	if limited && v.rat.Sign() != 0 && digits-1-floorLog10(v.rat) < places {
 		return roundSignificant(v.rat, digits, opts.Rounding).rescaled(places).plain()
 	}
 	return decimal{coef: roundToPlaces(v.rat, places, opts.Rounding), scale: places}.plain()

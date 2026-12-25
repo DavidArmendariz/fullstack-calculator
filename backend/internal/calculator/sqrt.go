@@ -12,13 +12,17 @@ func (e *evaluator) sqrt(v value, pos int) (value, error) {
 	case -1:
 		return value{}, newError(KindUndefined, pos, "square root of a negative number is undefined")
 	case 0:
-		return value{rat: new(big.Rat), inexact: v.inexact}, nil
+		var bound *big.Float
+		if v.err != nil {
+			bound = sqrtUp(v.err)
+		}
+		return value{rat: new(big.Rat), inexact: v.inexact, err: bound}, nil
 	}
 
 	num, den := v.rat.Num(), v.rat.Denom()
 	if rootNum, ok := exactSqrt(num); ok {
 		if rootDen, ok := exactSqrt(den); ok {
-			return value{rat: new(big.Rat).SetFrac(rootNum, rootDen), inexact: v.inexact}, nil
+			return e.checked(value{rat: new(big.Rat).SetFrac(rootNum, rootDen), inexact: v.inexact, err: sqrtBound(v, nil)}, pos)
 		}
 	}
 
@@ -27,8 +31,20 @@ func (e *evaluator) sqrt(v value, pos int) (value, error) {
 	scaled := new(big.Rat).Mul(v.rat, ratPow10(2*k))
 	floor := new(big.Int).Quo(scaled.Num(), scaled.Denom())
 	root := new(big.Int).Sqrt(floor)
-	result := new(big.Rat).Mul(new(big.Rat).SetInt(root), ratPow10(-k))
-	return e.checked(value{rat: result, inexact: v.inexact}, pos)
+	unit := ratPow10(-k)
+	result := new(big.Rat).Mul(new(big.Rat).SetInt(root), unit)
+	own := up().SetRat(unit)
+	return e.checked(value{rat: result, inexact: v.inexact, err: sqrtBound(v, own.Add(own, own))}, pos)
+}
+
+func sqrtBound(v value, own *big.Float) *big.Float {
+	if v.err == nil {
+		return own
+	}
+	if exceeds(v.rat, v.err) {
+		return addBound(own, up().Quo(v.err, sqrtDown(absDown(v.rat))))
+	}
+	return addBound(own, sqrtUp(v.err))
 }
 
 func exactSqrt(n *big.Int) (*big.Int, bool) {
