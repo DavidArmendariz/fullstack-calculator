@@ -1,13 +1,16 @@
 import { useCallback, useState } from 'react';
-import { loadSettings, saveSettings, type Settings } from '../logic/settings';
+import { DEFAULT_SETTINGS, browserStorage, loadSettings, saveSettings, type Settings } from '../logic/settings';
 
-export function useSettings(storage: Storage = window.localStorage) {
-  const [settings, setSettings] = useState<Settings>(() => loadSettings(storage));
+export function useSettings(storageOverride?: Storage | null) {
+  const [storage] = useState(() => (storageOverride === undefined ? browserStorage() : storageOverride));
+  const [settings, setSettings] = useState<Settings>(() => (storage ? loadSettings(storage) : DEFAULT_SETTINGS));
 
   const update = useCallback(
     (next: Settings) => {
       setSettings(next);
-      saveSettings(storage, next);
+      if (storage) {
+        saveSettings(storage, next);
+      }
     },
     [storage],
   );

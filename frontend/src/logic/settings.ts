@@ -61,3 +61,11 @@ export function saveSettings(storage: WritableStorage, settings: Settings): bool
     return false;
   }
 }
+
+export function browserStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, loadSettings, parseSettings, saveSettings } from './settings';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS, SETTINGS_STORAGE_KEY, browserStorage, loadSettings, parseSettings, saveSettings } from './settings';
 
 describe('parseSettings', () => {
   it.each([
@@ -36,5 +36,22 @@ describe('storage', () => {
     const storage = { setItem: vi.fn(() => { throw new Error('quota'); }) };
     expect(saveSettings(storage, DEFAULT_SETTINGS)).toBe(false);
     expect(saveSettings(localStorage, DEFAULT_SETTINGS)).toBe(true);
+  });
+});
+
+describe('browserStorage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns localStorage when it is available', () => {
+    expect(browserStorage()).toBe(window.localStorage);
+  });
+
+  it('returns null when reading localStorage throws', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    expect(browserStorage()).toBeNull();
   });
 });
