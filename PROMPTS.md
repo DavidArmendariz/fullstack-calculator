@@ -121,3 +121,9 @@ Create the public repo, push main
 ```text
 Pin the actions and images, add dependabot
 ```
+
+## 14
+
+```text
+Merge the node 26 Dependabot PR
+```
