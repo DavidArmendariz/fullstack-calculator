@@ -196,6 +196,7 @@ CI runs the backend and frontend suites with coverage, builds the Docker image, 
 - **Accessibility.** Every key has a label, the result is a live region, errors use `role="alert"`, every control shows a 3 px focus ring, and the colors follow `prefers-color-scheme`. Clicking a key doesn't move focus, so Enter still means `=` after using the mouse.
 - **Security headers.** Every response sets a strict Content-Security-Policy (same-origin only, no framing), `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` and `nosniff`. The static server never serves dotfiles.
 - **Container.** Multi-stage build on `distroless/static`, running as a non-root user. The image is about 9 MB.
+- **Pinned dependencies.** GitHub Actions are pinned to commit SHAs and Docker base images to digests, so a moved tag cannot change what CI runs or builds. Dependabot opens weekly pull requests to update the pins, npm packages and Go modules.
 
 ## Assumptions and limitations
 

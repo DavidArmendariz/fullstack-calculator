@@ -115,3 +115,9 @@ Add the video link to the README
 ```text
 Create the public repo, push main
 ```
+
+## 13
+
+```text
+Pin the actions and images, add dependabot
+```
