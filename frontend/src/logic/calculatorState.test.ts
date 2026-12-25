@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { calculatorReducer, initialState, type CalculatorAction, type CalculatorState } from './calculatorState';
-import type { Key } from './expression';
+import { calculatorReducer, initialState, RESULT_TOO_LONG, type CalculatorAction, type CalculatorState } from './calculatorState';
+import { MAX_EXPRESSION_LENGTH, type Key } from './expression';
 import type { CalculationFailure } from './types';
 
 function press(state: CalculatorState, ...keys: Key[]): CalculatorState {
@@ -124,6 +124,54 @@ describe('continuing after a result', () => {
 
   it('goes back to editing the expression with backspace', () => {
     expect(press(result('8'), 'backspace')).toMatchObject({ status: 'editing', expression: '9-', result: null });
+  });
+});
+
+describe('continuing after a result that is too long', () => {
+  const result = (value: string) => succeed(press(type('9-1'), 'evaluate'), value);
+  const digits = (length: number) => '1'.repeat(length);
+
+  it.each<[string, string, boolean]>([
+    ['operand and operator exactly at the limit', digits(MAX_EXPRESSION_LENGTH - 1), true],
+    ['negative operand exactly at the limit', `-${digits(MAX_EXPRESSION_LENGTH - 4)}`, true],
+    ['operand and operator one past the limit', digits(MAX_EXPRESSION_LENGTH), false],
+    ['negative operand one past the limit', `-${digits(MAX_EXPRESSION_LENGTH - 3)}`, false],
+  ])('%s', (_, value, continues) => {
+    const state = press(result(value), '+');
+    if (continues) {
+      expect(state).toMatchObject({ status: 'editing', result: null, failure: null });
+      expect(state.expression).toHaveLength(MAX_EXPRESSION_LENGTH);
+    } else {
+      expect(state).toMatchObject({ status: 'result', expression: '9-1', result: value, failure: RESULT_TOO_LONG });
+    }
+  });
+
+  it('keeps the result on screen and explains why', () => {
+    const before = result(digits(3013));
+    const state = press(before, '+');
+    expect(state).toEqual({ ...before, failure: RESULT_TOO_LONG });
+    expect(state.failure).not.toHaveProperty('position');
+    expect(state.failure?.kind).toBe('input');
+  });
+
+  it.each<[Key, string]>([
+    ['7', '7'],
+    ['.', '.'],
+    ['(', '('],
+    ['sqrt', 'sqrt('],
+  ])('starts a new expression with %j and clears the message', (key, expected) => {
+    const state = press(result(digits(3013)), '*', key);
+    expect(state).toMatchObject({ status: 'editing', expression: expected, result: null, failure: null });
+  });
+
+  it('clears the message with clear', () => {
+    const state = press(result(digits(3013)), '-', 'clear');
+    expect(state).toEqual({ ...initialState, nextRequestId: state.nextRequestId });
+  });
+
+  it('goes back to editing the expression with backspace and clears the message', () => {
+    const state = press(result(digits(3013)), '^', 'backspace');
+    expect(state).toMatchObject({ status: 'editing', expression: '9-', result: null, failure: null });
   });
 });
 

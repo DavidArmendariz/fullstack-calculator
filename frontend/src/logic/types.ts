@@ -1,4 +1,4 @@
-export type FailureKind = 'calculation' | 'network' | 'timeout' | 'server';
+export type FailureKind = 'calculation' | 'input' | 'network' | 'timeout' | 'server';
 
 export interface CalculationFailure {
   kind: FailureKind;

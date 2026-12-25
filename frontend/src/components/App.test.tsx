@@ -164,6 +164,23 @@ describe('App', () => {
     expect(result()).toHaveTextContent('= 42');
   });
 
+  it('explains when a result is too long to continue from and recovers on a new number', async () => {
+    const { user, calls, respond } = setup();
+    const longResult = '9'.repeat(3013);
+    await user.keyboard('2^10000{Enter}');
+    await respond({ ok: true, result: longResult });
+
+    await user.click(key('Plus'));
+    expect(screen.getByRole('alert')).toHaveTextContent('This result is too long to continue calculating with.');
+    expect(expression()).toHaveTextContent('2^10000');
+    expect(result()).not.toBeEmptyDOMElement();
+    expect(calls).toHaveLength(1);
+
+    await clickKeys(user, '7', 'Plus', '1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(expression()).toHaveTextContent('7+1');
+  });
+
   it('treats an unexpected rejection as a network failure', async () => {
     const user = userEvent.setup();
     const calculateFn = vi.fn<CalculateFn>().mockRejectedValue(new Error('boom'));

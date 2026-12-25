@@ -4,6 +4,7 @@ import {
   inputText,
   isBinaryOperator,
   isCommand,
+  MAX_EXPRESSION_LENGTH,
   resultAsOperand,
   type InputKey,
   type Key,
@@ -32,6 +33,11 @@ export type CalculatorAction =
   | { type: 'succeeded'; requestId: number; result: string }
   | { type: 'failed'; requestId: number; failure: CalculationFailure }
   | { type: 'settingsChanged' };
+
+export const RESULT_TOO_LONG: CalculationFailure = {
+  kind: 'input',
+  message: 'This result is too long to continue calculating with. Start a new expression.',
+};
 
 export const initialState: CalculatorState = {
   status: 'editing',
@@ -82,15 +88,17 @@ function applyKey(state: CalculatorState, key: Key): CalculatorState {
         return startRequest(state, state.expression);
     }
   }
-  return editing(state, nextExpression(state, key));
+  const expression = nextExpression(state, key);
+  return expression === null ? { ...state, failure: RESULT_TOO_LONG } : editing(state, expression);
 }
 
-function nextExpression(state: CalculatorState, key: InputKey): string {
+function nextExpression(state: CalculatorState, key: InputKey): string | null {
   if (state.status !== 'result' || state.result === null) {
     return appendInput(state.expression, key);
   }
   if (isBinaryOperator(key)) {
-    return resultAsOperand(state.result) + key;
+    const continued = resultAsOperand(state.result) + key;
+    return continued.length > MAX_EXPRESSION_LENGTH ? null : continued;
   }
   return inputText(key);
 }
