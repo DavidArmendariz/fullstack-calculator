@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: extractions/setup-just@v4
+      - run: test -z "$(gofmt -l backend)"
+      - run: just test-backend
+      - run: just coverage-backend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: |
+            backend/coverage.out
+            backend/coverage.html
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: extractions/setup-just@v4
+      - run: npm ci
+        working-directory: frontend
+      - run: just test-frontend
+      - run: just coverage-frontend
+      - run: npm run build
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t fullstack-calculator:ci .
+      - run: docker run -d --name calculator -p 8080:8080 fullstack-calculator:ci
+      - name: Wait for /healthz
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/healthz; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Smoke test the API and the frontend
+        run: |
+          test "$(curl -fsS -X POST http://localhost:8080/api/v1/calculate \
+            -H 'Content-Type: application/json' \
+            -d '{"expression":"2+3*4","decimalPlaces":2}')" = '{"result":"14.00"}'
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: End-to-end tests with Playwright
+        run: npx playwright test
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8080
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+      - if: always()
+        run: docker logs calculator
+      - if: always()
+        run: docker rm -f calculator

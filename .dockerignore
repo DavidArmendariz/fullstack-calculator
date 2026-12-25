@@ -1,0 +1,11 @@
+.git
+.github
+**/node_modules
+frontend/dist
+frontend/coverage
+backend/bin
+backend/coverage.*
+docs
+*.md
+frontend/test-results
+frontend/playwright-report
