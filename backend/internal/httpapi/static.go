@@ -23,6 +23,10 @@ func (h *staticHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clean := path.Clean("/" + r.URL.Path)
+	if strings.Contains(clean, "/.") {
+		notFound(w, r)
+		return
+	}
 	info, err := os.Stat(filepath.Join(h.root, filepath.FromSlash(clean)))
 	switch {
 	case err == nil && !info.IsDir():

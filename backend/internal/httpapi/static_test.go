@@ -93,3 +93,26 @@ func TestStaticHandlerRejectsTraversal(t *testing.T) {
 		}
 	}
 }
+
+func TestStaticHandlerHidesDotfiles(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "index.html"), "<!doctype html>")
+	writeFile(t, filepath.Join(root, ".env"), secretContent)
+	writeFile(t, filepath.Join(root, ".git", "config"), secretContent)
+	writeFile(t, filepath.Join(root, "assets", ".secret.js"), secretContent)
+	h := newStaticHandler(root)
+	for _, p := range []string{"/.env", "/.git/config", "/.git", "/assets/.secret.js", "/assets/./.secret.js"} {
+		t.Run(p, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.URL.Path = p
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if strings.Contains(rec.Body.String(), secretContent) {
+				t.Error("served a dotfile")
+			}
+			if rec.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want 404", rec.Code)
+			}
+		})
+	}
+}
