@@ -46,7 +46,7 @@ func NewHandler(cfg Config) http.Handler {
 	} else {
 		mux.HandleFunc("/", notFound)
 	}
-	return withRequestLog(cfg.Logger, withRecovery(cfg.Logger, mux))
+	return withRequestLog(cfg.Logger, withSecurityHeaders(withRecovery(cfg.Logger, mux)))
 }
 
 func calculateHandler(calc *calculator.Calculator, maxBodyBytes int64) http.HandlerFunc {

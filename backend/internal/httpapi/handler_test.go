@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -280,5 +281,42 @@ func TestToAPIErrorUnknown(t *testing.T) {
 	}
 	if got.Error() != "INTERNAL_ERROR: internal server error" {
 		t.Errorf("Error() = %q", got.Error())
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "index.html"), "<!doctype html>")
+	h := NewHandler(Config{StaticDir: root})
+	want := map[string]string{
+		"Content-Security-Policy":    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		"Cross-Origin-Opener-Policy": "same-origin",
+		"Referrer-Policy":            "no-referrer",
+		"X-Content-Type-Options":     "nosniff",
+		"X-Frame-Options":            "DENY",
+	}
+	tests := []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, "/", ""},
+		{http.MethodGet, "/client/route", ""},
+		{http.MethodGet, "/missing.js", ""},
+		{http.MethodGet, "/healthz", ""},
+		{http.MethodPost, "/api/v1/calculate", `{"expression":"1+1"}`},
+		{http.MethodPost, "/api/v1/calculate", `{"expression":"1/0"}`},
+		{http.MethodPost, "/", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body)))
+			for name, value := range want {
+				if got := rec.Header().Get(name); got != value {
+					t.Errorf("%s = %q, want %q", name, got, value)
+				}
+			}
+		})
 	}
 }
