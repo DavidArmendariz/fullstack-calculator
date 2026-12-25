@@ -6,7 +6,7 @@ A calculator with a React + TypeScript frontend and a Go REST API. All parsing a
 | --- | --- |
 | ![Light mode on desktop](docs/screenshots/desktop-light-result-with-settings.png) | ![Dark mode at 360 px with an error](docs/screenshots/mobile-360-dark-error-and-focus.png) |
 
-More in [docs/screenshots](docs/screenshots).
+More in [docs/screenshots](docs/screenshots). A demo video of 14 scenarios is in [docs/calculator-demo.mp4](docs/calculator-demo.mp4).
 
 ## Contents
 
