@@ -127,3 +127,9 @@ Pin the actions and images, add dependabot
 ```text
 Merge the node 26 Dependabot PR
 ```
+
+## 15
+
+```text
+Switch CI and README to Node 26
+```

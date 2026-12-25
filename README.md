@@ -41,7 +41,7 @@ justfile                 install, backend, frontend, test, e2e, coverage, docker
 Requirements:
 
 - Go 1.27.5 or later
-- Node.js 24 and npm
+- Node.js 26 and npm
 - [just](https://github.com/casey/just)
 - Docker, for the container
 - Google Chrome, for the Playwright tests (they use the installed Chrome instead of downloading a browser)
