@@ -133,3 +133,9 @@ Merge the node 26 Dependabot PR
 ```text
 Switch CI and README to Node 26
 ```
+
+## 16
+
+```text
+Add voice to the video, use pocket-tts for this
+```
