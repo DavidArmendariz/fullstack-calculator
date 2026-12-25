@@ -97,3 +97,9 @@ After you finish fixing the code review issues, record a video showing the calcu
 ```text
 In another subagent, search for security vulnerabilities in the code, triage them and fix them
 ```
+
+## 10
+
+```text
+Commit the video
+```
