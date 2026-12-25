@@ -91,3 +91,9 @@ After you finish, run /code-review in the project, find the issues, triage them 
 ```text
 After you finish fixing the code review issues, record a video showing the calculator working in multiple scenarios and open the video after you finish recording it.
 ```
+
+## 9
+
+```text
+In another subagent, search for security vulnerabilities in the code, triage them and fix them
+```
