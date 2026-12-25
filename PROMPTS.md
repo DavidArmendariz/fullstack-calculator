@@ -109,3 +109,9 @@ Commit the video
 ```text
 Add the video link to the README
 ```
+
+## 12
+
+```text
+Create the public repo, push main
+```
